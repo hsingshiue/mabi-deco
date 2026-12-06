@@ -130,7 +130,11 @@ aside { position: sticky; top: 14px; }
 .score b { font-size: 26px; color: var(--sakura); font-variant-numeric: tabular-nums; }
 .score span { font-size: 12px; color: #b9b0bc; }
 .tot { padding: 6px 18px; overflow: auto; flex: 1; scrollbar-width: thin; }
-.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.row span { flex: 1; }
+label.row { cursor: pointer; }
+.row input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--sakura); cursor: pointer; }
+.row.got span, .row.got b { opacity: .4; text-decoration: line-through; }
 .row:last-child { border-bottom: 0; }
 .row.parts span { color: var(--sakura); }
 .row b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
@@ -259,6 +263,8 @@ function load() {
   return { sel: {}, tab: "all", cat: "all", rar: "all" };
 }
 const state = load();
+// 材料打勾：記住打勾時的數量；之後勾了更多家具、數量變多，就自動變回沒勾
+state.got = state.got || {};
 // 資料更新後不存在的家具拿掉
 for (const id of Object.keys(state.sel)) if (!BY_ID[id]) delete state.sel[id];
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -336,7 +342,8 @@ function renderTotals() {
   $("score").textContent = "+" + t.score;
   $("scoreNote").textContent = t.unknown ? `另有 ${t.unknown} 件分數未知，沒算進去` : "裝飾分數（同一件重複做不加分）";
   $("tot").innerHTML = t.list.length
-    ? (t.partial ? `<div class="row warn"><span>有 ${t.partial} 件材料沒截完整，總數會少算</span></div>` : "") + t.list.map(([m, n]) => `<div class="row${PARTS.has(m) ? " parts" : ""}"><span>${esc(m)}</span><b>${n}</b></div>`).join("")
+    ? (t.partial ? `<div class="row warn"><span>有 ${t.partial} 件材料沒截完整，總數會少算</span></div>` : "") + t.list.map(([m, n]) => { const got = state.got[m] >= n;
+      return `<label class="row${PARTS.has(m) ? " parts" : ""}${got ? " got" : ""}"><span>${esc(m)}</span><b>${n}</b><input type="checkbox" data-m="${esc(m)}" data-n="${n}"${got ? " checked" : ""} aria-label="${esc(m)} 備好了"></label>`; }).join("")
     : '<div class="empty">勾左邊的家具，這裡會算出要準備的材料。</div>';
   const picked = Object.entries(state.sel).filter(([id, q]) => BY_ID[id] && q);
   $("pickedList").innerHTML = picked.map(([id, q]) => `<li><span class="${RCLS[BY_ID[id].rarity] || ""}" style="color:inherit">${esc(BY_ID[id].name)}</span><span>×${q}</span></li>`).join("");
@@ -370,7 +377,13 @@ $("list").addEventListener("click", e => {
 });
 $("clear").addEventListener("click", () => {
   if (!Object.keys(state.sel).length) return;
-  if (confirm("取消全部勾選？")) { state.sel = {}; render(); }
+  if (confirm("取消全部勾選？")) { state.sel = {}; state.got = {}; render(); }
+});
+$("tot").addEventListener("change", e => {
+  const m = e.target.dataset.m; if (m == null) return;
+  if (e.target.checked) state.got[m] = +e.target.dataset.n; else delete state.got[m];
+  e.target.closest(".row").classList.toggle("got", e.target.checked);
+  save();
 });
 $("copy").addEventListener("click", async () => {
   const t = totals();
