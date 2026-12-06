@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瑪奇M 家具備料</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --mist: #f3eff2;
+  --paper: #fbf9fa;
+  --line: #e6dde3;
+  --ink: #26222c;
+  --ink-2: #625b68;
+  --ink-3: #978e9b;
+  --sakura: #e7bac6;
+  --sakura-soft: #f8e9ee;
+  --blue: #8db6c8;
+  --blue-deep: #3d7690;
+  --blue-soft: #e6f0f4;
+  --r1: #227d42; --r2: #1d60ba; --r3: #774bd7; --r4: #d22d9c; --r0: #6f6875;
+  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--mist); color: var(--ink);
+  font: 15px/1.55 "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
+
+/* 標題列 */
+header {
+  max-width: 1240px; margin: 0 auto; padding: 30px 20px 18px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px;
+}
+h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 0; line-height: 1.2; }
+.lead { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
+.updated { font-size: 12px; color: var(--ink-3); }
+
+.layout {
+  max-width: 1240px; margin: 0 auto; padding: 0 20px 48px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: start;
+}
+
+/* 篩選 */
+.filters {
+  position: sticky; top: 0; z-index: 5; background: var(--mist);
+  padding: 10px 0 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--line);
+}
+.search {
+  display: flex; align-items: center; gap: 8px; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px;
+}
+.search input { border: 0; outline: 0; background: none; width: 100%; }
+.search svg { flex: none; color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: var(--paper); border-radius: 999px;
+  padding: 3px 12px; font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px;
+}
+.chip:hover { border-color: var(--ink-3); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip.sub { font-size: 12px; padding: 2px 10px; }
+.chip.sub[aria-pressed="true"] { background: var(--blue-deep); border-color: var(--blue-deep); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip small { color: inherit; opacity: .6; font-size: 11px; }
+
+/* 家具清單 */
+.group { margin-top: 18px; }
+.group h2 {
+  font-family: var(--serif); font-size: 18px; margin: 0 0 8px; letter-spacing: .06em;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.group h2 small { font-family: inherit; font-size: 12px; font-weight: 400; color: var(--ink-3); letter-spacing: 0; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+.it {
+  position: relative; display: flex; align-items: stretch;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+}
+.it:hover { border-color: var(--ink-3); }
+.it.on { border-color: var(--blue-deep); background: var(--blue-soft); }
+.pick {
+  flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; text-align: left;
+  border: 0; background: none; padding: 10px 12px; border-radius: 12px;
+}
+.box {
+  flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 5px;
+  border: 1.5px solid var(--ink-3); display: grid; place-items: center; color: transparent;
+}
+.it.on .box { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
+.body { min-width: 0; flex: 1; }
+.nm { font-weight: 700; display: block; }
+.r1 { color: var(--r1); } .r2 { color: var(--r2); } .r3 { color: var(--r3); } .r4 { color: var(--r4); } .r0 { color: var(--r0); }
+.req { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+.mats { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+.mats .mt { white-space: nowrap; }
+.mats b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.note { display: block; font-size: 12px; color: #a4532e; margin-top: 3px; }
+.pts { flex: none; font-size: 12px; color: var(--ink-3); padding: 11px 12px 0 0; font-variant-numeric: tabular-nums; }
+.pts.guess::after { content: "*"; }
+.qty {
+  display: none; position: absolute; right: 8px; bottom: 8px;
+  align-items: center; gap: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+}
+.it.on .qty { display: inline-flex; }
+.it.on .pts { visibility: hidden; }
+.qty button { border: 0; background: none; width: 26px; height: 26px; border-radius: 7px; font-size: 16px; line-height: 1; color: var(--blue-deep); }
+.qty button:hover { background: var(--blue-soft); }
+.qty span { min-width: 22px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.it.on .pick { padding-bottom: 40px; }
+.empty { color: var(--ink-3); text-align: center; padding: 48px 12px; }
+
+/* 材料總數（像遊戲裡的「所需材料」那塊） */
+aside { position: sticky; top: 14px; }
+.sheet {
+  background: var(--ink); color: #f1ecf0; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(38, 34, 44, .18);
+  max-height: calc(100vh - 28px); display: flex; flex-direction: column;
+}
+.sheet-hd { padding: 16px 18px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sheet-hd h2 { font-family: var(--serif); margin: 0; font-size: 19px; letter-spacing: .08em; display: flex; justify-content: space-between; align-items: baseline; }
+.sheet-hd h2 small { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 12px; font-weight: 400; color: #b9b0bc; letter-spacing: 0; }
+.score { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+.score b { font-size: 26px; color: var(--sakura); font-variant-numeric: tabular-nums; }
+.score span { font-size: 12px; color: #b9b0bc; }
+.tot { padding: 6px 18px; overflow: auto; flex: 1; scrollbar-width: thin; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.row:last-child { border-bottom: 0; }
+.row.parts span { color: var(--sakura); }
+.row b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
+.row.warn span { color: #f0b48f; font-size: 13px; }
+.tot .empty { color: #b9b0bc; padding: 28px 0; }
+.picked { padding: 10px 18px 4px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; color: #cfc7d1; }
+.picked summary { cursor: pointer; color: #b9b0bc; font-size: 12px; margin-bottom: 4px; }
+.picked li { list-style: none; display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.picked ul { margin: 0; padding: 0 0 6px; max-height: 160px; overflow: auto; }
+.sheet-ft { padding: 12px 18px 16px; display: flex; gap: 8px; }
+.btn { border: 1px solid rgba(255,255,255,.2); background: none; color: #f1ecf0; border-radius: 9px; padding: 6px 14px; font-size: 13px; }
+.btn:hover { border-color: rgba(255,255,255,.5); }
+.btn.main { background: var(--sakura); border-color: var(--sakura); color: var(--ink); font-weight: 700; }
+.bar { display: none; }
+
+footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12px; color: var(--ink-3); line-height: 1.8; }
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30;
+  background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 9px; font-size: 13px;
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* 手機：總數變成底部一條，點開才看全部 */
+@media (max-width: 900px) {
+  header { padding: 20px 14px 12px; }
+  h1 { font-size: 24px; }
+  .layout { grid-template-columns: 1fr; padding: 0 14px 110px; }
+  .items { grid-template-columns: 1fr; }
+  aside { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20; padding: 0 8px 8px; }
+  .sheet { border-radius: 16px; max-height: 72vh; }
+  .bar {
+    display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: #fff;
+    padding: 12px 16px; text-align: left;
+  }
+  .bar .sum { flex: 1; min-width: 0; }
+  .bar .sum b { font-size: 15px; }
+  .bar .sum small { display: block; font-size: 12px; color: #b9b0bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .arrow { transition: transform .2s; }
+  aside:not(.open) .sheet-hd, aside:not(.open) .tot, aside:not(.open) .picked, aside:not(.open) .sheet-ft { display: none; }
+  aside.open .arrow { transform: rotate(180deg); }
+  aside.open .bar .sum small { display: none; }
+  footer { padding-bottom: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>瑪奇M 家具備料</h1>
+    <p class="lead">勾想做的家具，右邊算好要準備的材料。</p>
+  </div>
+  <div class="updated" id="updated"></div>
+</header>
+
+<div class="layout">
+  <main>
+    <div class="filters">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="搜尋家具或材料" aria-label="搜尋家具或材料">
+      </label>
+      <div class="chips" id="tabs" aria-label="大分類"></div>
+      <div class="chips" id="cats" aria-label="小分類"></div>
+      <div class="chips" id="rars" aria-label="稀有度"></div>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <aside id="aside">
+    <section class="sheet" aria-label="材料總數">
+      <button class="bar" id="bar" aria-expanded="false" aria-controls="tot">
+        <span class="sum" id="barSum"></span>
+        <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <div class="sheet-hd">
+        <h2>所需材料 <small id="count"></small></h2>
+        <div class="score"><b id="score">0</b><span id="scoreNote">裝飾分數（同一件重複做不加分）</span></div>
+      </div>
+      <div class="tot" id="tot"></div>
+      <details class="picked" id="picked"><summary>勾了哪些</summary><ul id="pickedList"></ul></details>
+      <div class="sheet-ft">
+        <button class="btn main" id="copy">複製清單</button>
+        <button class="btn" id="clear">全部取消</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<footer>
+  配方是從台服遊戲內「裝飾製作台」逐件截圖、文字辨識整理的，如果跟遊戲裡不一樣，請以遊戲為準，也歡迎到官方群找星雪回報。
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="deco-data.js"></script>
+<script>
+const DATA = window.DECO_DATA || { items: [] };
+const ITEMS = DATA.items;
+const BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const RARITY = [["一般", "r0"], ["高級", "r1"], ["稀有", "r2"], ["菁英", "r3"], ["史詩", "r4"]];
+const RCLS = Object.fromEntries(RARITY);
+// 材料總數的排序（2026-12-06 她定的）；這裡沒有的材料排最後、照數量多到少
+const MAT_ORDER = [
+  "裝飾製作零件", "裝飾製作零件+", "高級裝飾製作零件",  // 零件
+  "原木", "高級原木", "高級原木+", "木材", "木材+", "高級木材", "高級木材+",  // 木頭
+  "礦石", "鐵礦石", "銅礦石", "白銅礦石", "鐵錠", "鋼錠", "合金鋼錠", "特殊鋼錠", "黃金錠",  // 金屬
+  "羊毛", "高級羊毛", "高級羊毛+", "蜘蛛網", "布料", "布料+", "高級布料", "絲綢", "高級絲綢",  // 布
+  "高級生皮", "皮革", "皮革+", "高級皮革",  // 皮
+  "樹液", "黏土", "石塊", "紙", "砂紙", "蜂蠟",  // 基本材料
+  "血紅藥草", "薰衣草花", "新芽蘑菇汁液", "咻咻蘑菇汁液", "淨淨蘑菇汁液", "壯壯蘑菇汁液", "躲躲花粉末",  // 蘑菇汁液
+  "火苗結晶", "光輝結晶", "封印結晶", "電氣結晶", "凝聚的風", "生命的魔力石",  // 結晶、魔力
+  "肉", "雞蛋", "藥草", "貝類", "麵粉", "起司", "裝水的瓶子",  // 料理
+  "圓葉幼苗", "尖葉幼苗", "裂葉幼苗", "複葉幼苗",  // 植物
+  "座標轉換計", "魔力訊號加速器", "鍊金術碎屑",  // 特殊
+];
+const MAT_RANK = new Map(MAT_ORDER.map((m, k) => [m, k]));
+const PARTS = new Set(["裝飾製作零件", "裝飾製作零件+", "高級裝飾製作零件"]);
+const KEY = "mabi-deco-v1";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.sel) return s; } catch (e) {}
+  return { sel: {}, tab: "all", cat: "all", rar: "all" };
+}
+const state = load();
+// 資料更新後不存在的家具拿掉
+for (const id of Object.keys(state.sel)) if (!BY_ID[id]) delete state.sel[id];
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const TABS = ["家具", "裝飾", "功能", "照明", "室內裝潢"];
+const catOf = i => i.cat || "未分類";
+const tabOf = i => i.tab || "其他";
+state.tab = state.tab || "all";
+
+function matches(i) {
+  if (state.tab !== "all" && tabOf(i) !== state.tab) return false;
+  if (state.cat !== "all" && catOf(i) !== state.cat) return false;
+  if (state.rar !== "all" && i.rarity !== state.rar) return false;
+  const q = $("q").value.trim();
+  if (!q) return true;
+  return [i.name, catOf(i), ...i.mats.map(m => m[0])].join(" ").includes(q);
+}
+
+function renderFilters() {
+  const tabs = [...TABS.filter(t => ITEMS.some(i => tabOf(i) === t)), ...(ITEMS.some(i => !TABS.includes(tabOf(i))) ? ["其他"] : [])];
+  $("tabs").innerHTML = [["all", "全部", ITEMS.length], ...tabs.map(t => [t, t, ITEMS.filter(i => tabOf(i) === t).length])]
+    .map(([v, l, k]) => `<button class="chip" data-tab="${esc(v)}" aria-pressed="${state.tab === v}">${esc(l)}<small>${k}</small></button>`).join("");
+  // 小分類只列目前大分類底下的
+  const inTab = ITEMS.filter(i => state.tab === "all" || tabOf(i) === state.tab);
+  const cats = [...new Set(inTab.map(catOf))];
+  if (state.cat !== "all" && !cats.includes(state.cat)) state.cat = "all";
+  $("cats").hidden = cats.length < 2;
+  $("cats").innerHTML = [["all", "全部小分類", inTab.length], ...cats.map(c => [c, c, inTab.filter(i => catOf(i) === c).length])]
+    .map(([v, l, k]) => `<button class="chip sub" data-cat="${esc(v)}" aria-pressed="${state.cat === v}">${esc(l)}<small>${k}</small></button>`).join("");
+  const have = new Set(ITEMS.map(i => i.rarity));
+  $("rars").innerHTML = [`<button class="chip" data-rar="all" aria-pressed="${state.rar === "all"}">所有稀有度</button>`,
+    ...RARITY.filter(([r]) => have.has(r)).map(([r, c]) =>
+      `<button class="chip" data-rar="${r}" aria-pressed="${state.rar === r}"><span class="dot" style="background:var(--${c})"></span>${r}</button>`)].join("");
+}
+
+function itemHtml(i) {
+  const q = state.sel[i.id] || 0;
+  const req = [i.station != null ? `製作台 Lv.${i.station}` : "", i.skillLv != null ? `${esc(i.skill || "手工藝")} Lv.${i.skillLv}` : "",
+    i.req ? `裝飾分數 ${i.req} 解鎖` : ""].filter(Boolean)
+    .map(t => `<span>${t}</span>`).join("");
+  const mats = i.mats.map(([m, n]) => `<span class="mt">${esc(m)} <b>×${n ?? "?"}</b></span>`).join("、");
+  return `<div class="it ${q ? "on" : ""}" data-id="${esc(i.id)}">
+    <button class="pick" aria-pressed="${!!q}"><span class="box" aria-hidden="true">✓</span>
+      <span class="body"><span class="nm ${RCLS[i.rarity] || "r0"}">${esc(i.name)}</span>
+        <span class="req">${req}</span><span class="mats">${mats}</span>${i.note ? `<span class="note">${esc(i.note)}</span>` : ""}</span></button>
+    <span class="pts ${i.guess ? "guess" : ""}" ${i.score == null ? 'title="遊戲上沒寫分數"' : ""}>${i.score != null ? i.score : "?"} 分</span>
+    <span class="qty"><button data-d="-1" aria-label="少做一個">−</button><span>${q}</span><button data-d="1" aria-label="多做一個">+</button></span>
+  </div>`;
+}
+
+function renderList() {
+  const shown = ITEMS.filter(matches);
+  if (!shown.length) { $("list").innerHTML = '<div class="empty">沒有符合的家具，換個關鍵字或分類試試。</div>'; return; }
+  const groups = new Map();
+  for (const i of shown) { const c = catOf(i); if (!groups.has(c)) groups.set(c, []); groups.get(c).push(i); }
+  let html = "";
+  for (const [c, list] of groups) html += `<section class="group"><h2>${esc(c)} <small>${list.length} 件</small></h2><div class="items">${list.map(itemHtml).join("")}</div></section>`;
+  $("list").innerHTML = html;
+}
+
+function totals() {
+  const mats = new Map(); let score = 0, count = 0, kinds = 0, unknown = 0, partial = 0;
+  for (const [id, q] of Object.entries(state.sel)) {
+    const i = BY_ID[id]; if (!i || !q) continue;
+    kinds++; count += q; score += i.score || 0; if (i.score == null) unknown++; if (i.note) partial++;
+    for (const [m, n] of i.mats) mats.set(m, (mats.get(m) || 0) + (n || 0) * q);
+  }
+  const list = [...mats].sort((a, b) => (MAT_RANK.get(a[0]) ?? 999) - (MAT_RANK.get(b[0]) ?? 999) || b[1] - a[1]);
+  return { list, score, count, kinds, unknown, partial };
+}
+
+function renderTotals() {
+  const t = totals();
+  $("count").textContent = t.kinds ? `${t.kinds} 種家具，共 ${t.count} 件` : "";
+  $("score").textContent = "+" + t.score;
+  $("scoreNote").textContent = t.unknown ? `另有 ${t.unknown} 件分數未知，沒算進去` : "裝飾分數（同一件重複做不加分）";
+  $("tot").innerHTML = t.list.length
+    ? (t.partial ? `<div class="row warn"><span>有 ${t.partial} 件材料沒截完整，總數會少算</span></div>` : "") + t.list.map(([m, n]) => `<div class="row${PARTS.has(m) ? " parts" : ""}"><span>${esc(m)}</span><b>${n}</b></div>`).join("")
+    : '<div class="empty">勾左邊的家具，這裡會算出要準備的材料。</div>';
+  const picked = Object.entries(state.sel).filter(([id, q]) => BY_ID[id] && q);
+  $("pickedList").innerHTML = picked.map(([id, q]) => `<li><span class="${RCLS[BY_ID[id].rarity] || ""}" style="color:inherit">${esc(BY_ID[id].name)}</span><span>×${q}</span></li>`).join("");
+  $("picked").hidden = !picked.length;
+  $("barSum").innerHTML = t.kinds
+    ? `<b>已選 ${t.count} 件・${t.list.length} 種材料</b><small>${t.list.slice(0, 4).map(([m, n]) => `${esc(m)} ${n}`).join("　")}</small>`
+    : `<b>還沒勾家具</b><small>勾了以後這裡會算材料</small>`;
+}
+
+function render() { renderFilters(); renderList(); renderTotals(); save(); }
+
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { state.tab = b.dataset.tab; state.cat = "all"; render(); } });
+$("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { state.cat = b.dataset.cat; render(); } });
+$("rars").addEventListener("click", e => { const b = e.target.closest("[data-rar]"); if (b) { state.rar = b.dataset.rar; render(); } });
+$("q").addEventListener("input", renderList);
+$("list").addEventListener("click", e => {
+  const it = e.target.closest(".it"); if (!it) return;
+  const id = it.dataset.id;
+  const d = e.target.closest("[data-d]");
+  if (d) { const q = (state.sel[id] || 0) + +d.dataset.d; if (q > 0) state.sel[id] = Math.min(q, 99); else delete state.sel[id]; }
+  else if (e.target.closest(".pick")) { if (state.sel[id]) delete state.sel[id]; else state.sel[id] = 1; }
+  else return;
+  // 只更新這一張和總數，清單不重畫（不會跳回頂端）
+  it.outerHTML = itemHtml(BY_ID[id]);
+  renderTotals(); save();
+});
+$("clear").addEventListener("click", () => {
+  if (!Object.keys(state.sel).length) return;
+  if (confirm("取消全部勾選？")) { state.sel = {}; render(); }
+});
+$("copy").addEventListener("click", async () => {
+  const t = totals();
+  if (!t.kinds) { toast("還沒勾家具"); return; }
+  const lines = [`【瑪奇M 家具備料】${t.count} 件・裝飾分數 +${t.score}${t.unknown ? `（另有 ${t.unknown} 件分數未知）` : ""}`, ...t.list.map(([m, n]) => `${m} ×${n}`), "",
+    ...Object.entries(state.sel).filter(([id, q]) => BY_ID[id] && q).map(([id, q]) => `${BY_ID[id].name} ×${q}`)];
+  try { await navigator.clipboard.writeText(lines.join("\n")); toast("已複製"); }
+  catch (e) { toast("瀏覽器不允許複製，請改用手動選取"); }
+});
+$("bar").addEventListener("click", () => {
+  const open = $("aside").classList.toggle("open");
+  $("bar").setAttribute("aria-expanded", open);
+});
+
+$("updated").textContent = ITEMS.length ? `${ITEMS.length} 件家具・資料 ${DATA.updatedAt || ""}` : "";
+render();
+if (!ITEMS.length) $("list").innerHTML = '<div class="empty">找不到 deco-data.js，要跟 index.html 放在同一個資料夾。</div>';
+</script>
+</body>
+</html>
