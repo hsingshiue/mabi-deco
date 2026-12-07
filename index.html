@@ -201,6 +201,7 @@ label.row { cursor: pointer; }
 .pop .acts { display: flex; gap: 8px; justify-content: flex-end; }
 .pop .btn { color: var(--ink); border-color: var(--line); }
 .pop .btn:hover { border-color: var(--ink-3); }
+.pop .btn:disabled { opacity: .4; cursor: default; }
 .bar { display: none; }
 
 footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12px; color: var(--ink-3); line-height: 1.8; }
@@ -208,11 +209,17 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12p
   position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30;
   background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 9px; font-size: 13px;
   opacity: 0; transition: opacity .2s; pointer-events: none;
+  display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 32px);
+  box-shadow: 0 6px 20px rgba(38, 34, 44, .25);
 }
 .toast.show { opacity: 1; }
+.toast.show.act { pointer-events: auto; }
+.toast button { flex: none; border: 0; background: none; padding: 2px 0; color: var(--sakura); font-weight: 700; font-size: 13px; }
+.toast button:hover { text-decoration: underline; }
 
 /* 手機：總數變成底部一條，點開才看全部 */
 @media (max-width: 900px) {
+  .toast { bottom: 96px; }
   header { padding: 20px 14px 12px; }
   h1 { font-size: 24px; }
   .layout { grid-template-columns: 1fr; padding: 0 14px 110px; }
@@ -282,7 +289,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12p
         <button class="btn" id="clear">全部取消</button>
         <div class="pop" id="pop" role="dialog" aria-labelledby="popT" hidden>
           <p id="popT"></p>
-          <div class="acts"><button class="btn" id="popNo">取消</button><button class="btn main" id="popOk">確認</button></div>
+          <div class="acts" id="popActs"></div>
         </div>
       </div>
     </section>
@@ -329,6 +336,21 @@ function load() {
 const state = load();
 // 材料打勾：記住打勾時的數量；之後勾了更多家具、數量變多，就自動變回沒勾
 state.got = state.got || {};
+// 做過＝真的做出來了 → 勾著要做的那份零件從「我有的零件」扣掉；回傳實際扣了多少（復原用）
+function useParts(ids) {
+  const used = new Map();
+  for (const id of ids) {
+    const q = state.sel[id] || 0; if (!q) continue;
+    for (const [m, n] of BY_ID[id].mats) {
+      if (!PARTS.has(m) || state.have[m] == null) continue;
+      const d = Math.min(state.have[m], (n || 0) * q);
+      state.have[m] -= d; used.set(m, (used.get(m) || 0) + d);
+    }
+  }
+  syncHave(); return used;
+}
+function giveBackParts(used) { for (const [m, d] of used) if (state.have[m] != null) state.have[m] += d; syncHave(); }
+function syncHave() { for (const el of document.querySelectorAll("#haveG input")) el.value = state.have[el.dataset.m] ?? ""; }
 // 圖鑑：做過的家具（id → true）；hideDone＝隱藏做過的開關
 state.done = state.done || {};
 state.hideDone = !!state.hideDone;
@@ -435,9 +457,14 @@ function renderTotals() {
 
 function render() { renderFilters(); renderList(); renderTotals(); save(); }
 
-function toast(msg) {
-  const el = $("toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1600);
+// undo 有給的話，提示條上多一顆「復原」，停 5 秒
+function toast(msg, undo) {
+  const el = $("toast");
+  el.innerHTML = `<span>${esc(msg)}</span>` + (undo ? '<button type="button">復原</button>' : "");
+  el.classList.toggle("act", !!undo);
+  if (undo) el.querySelector("button").onclick = () => { clearTimeout(toast.t); el.classList.remove("show", "act"); undo(); };
+  el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show", "act"), undo ? 5000 : 1600);
 }
 
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { state.tab = b.dataset.tab; state.cat = "all"; render(); } });
@@ -452,45 +479,89 @@ $("list").addEventListener("click", e => {
   const it = e.target.closest(".it"); if (!it) return;
   const id = it.dataset.id;
   const d = e.target.closest("[data-d]");
-  // 標成做過＝從要做的拿掉；再點一次取消
-  if (e.target.closest("[data-done]")) { if (state.done[id]) delete state.done[id]; else { state.done[id] = true; delete state.sel[id]; } }
+  const before = { q: state.sel[id], done: !!state.done[id] };
+  let used = new Map(), marked = false;
+  // 標成做過＝從要做的拿掉、零件扣掉；再點一次取消
+  if (e.target.closest("[data-done]")) {
+    if (state.done[id]) delete state.done[id];
+    else { used = useParts([id]); state.done[id] = true; delete state.sel[id]; marked = true; }
+  }
   else if (d) { const q = (state.sel[id] || 0) + +d.dataset.d; if (q > 0) state.sel[id] = Math.min(q, 99); else delete state.sel[id]; }
   else if (e.target.closest(".pick")) { if (state.sel[id]) delete state.sel[id]; else state.sel[id] = 1; }
   else return;
   renderFilters(); renderTotals(); save();
+  const undo = () => {
+    if (before.q) state.sel[id] = before.q; else delete state.sel[id];
+    if (before.done) state.done[id] = true; else delete state.done[id];
+    giveBackParts(used); render();
+  };
+  const shown = matches(BY_ID[id]);
+  if (marked) toast(`已標成做過：${BY_ID[id].name}`, undo);
+  else if (!shown) toast(`已取消勾選：${BY_ID[id].name}`, undo);
   // 只更新這一張，清單不重畫（不會跳回頂端）；開著隱藏開關時這張不該再出現就直接拿掉
-  if (matches(BY_ID[id])) { it.outerHTML = itemHtml(BY_ID[id]); return; }
+  if (shown) { it.outerHTML = itemHtml(BY_ID[id]); return; }
   const g = it.closest(".group"); it.remove();
   const left = g.querySelectorAll(".it").length;
   if (left) g.querySelector("h2 small").textContent = `${left} 件`; else g.remove();
   if (!$("list").querySelector(".it")) renderList();
 });
-$("clear").addEventListener("click", () => {
-  if (!Object.keys(state.sel).length) return;
-  if (confirm("取消全部勾選？")) { state.sel = {}; state.got = {}; render(); }
-});
-// 全部標成做過：先跳小泡泡確認
+// 小泡泡：按鈕上方跳出來，actions＝[{ label, main, disabled, run }]
+let popFrom = null;
 function closePop() { $("pop").hidden = true; }
+function openPop(from, text, actions) {
+  if (!$("pop").hidden && popFrom === from) { closePop(); return; }
+  popFrom = from;
+  $("popT").textContent = text;
+  $("popActs").innerHTML = "";
+  for (const a of actions) {
+    const b = document.createElement("button");
+    b.className = "btn" + (a.main ? " main" : ""); b.textContent = a.label; b.disabled = !!a.disabled;
+    b.addEventListener("click", () => { closePop(); if (a.run) a.run(); });
+    $("popActs").append(b);
+  }
+  const pop = $("pop"); pop.hidden = false;
+  pop.style.setProperty("--tail", (from.offsetLeft + from.offsetWidth / 2 - pop.offsetLeft) + "px");
+  $("popActs").firstElementChild.focus();
+}
+document.addEventListener("click", e => { if (!$("pop").hidden && !e.target.closest("#pop")) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pop").hidden) { closePop(); if (popFrom) popFrom.focus(); } });
+
+// 全部標成做過：先跳小泡泡確認
 $("markAll").addEventListener("click", e => {
   e.stopPropagation();
   const ids = Object.keys(state.sel).filter(id => BY_ID[id] && state.sel[id]);
   if (!ids.length) { toast("還沒勾家具"); return; }
-  if (!$("pop").hidden) { closePop(); return; }
-  $("popT").textContent = `把勾著的 ${ids.length} 種家具標成做過？`;
-  $("pop").hidden = false;
-  const b = $("markAll"), pop = $("pop");
-  pop.style.setProperty("--tail", (b.offsetLeft + b.offsetWidth / 2 - pop.offsetLeft) + "px");
-  $("popOk").focus();
+  openPop($("markAll"), `把勾著的 ${ids.length} 種家具標成做過？`, [{ label: "取消" }, { label: "確認", main: true, run: () => {
+    const prevSel = { ...state.sel }, prevGot = { ...state.got }, wasDone = Object.fromEntries(ids.map(id => [id, !!state.done[id]]));
+    const used = useParts(ids);
+    for (const id of ids) state.done[id] = true;
+    state.sel = {}; state.got = {};
+    render();
+    toast(`${ids.length} 種已標成做過`, () => {
+      for (const id of ids) { state.sel[id] = prevSel[id]; if (!wasDone[id]) delete state.done[id]; }
+      state.got = { ...prevGot, ...state.got };
+      giveBackParts(used); render();
+    });
+  } }]);
 });
-$("popNo").addEventListener("click", closePop);
-$("popOk").addEventListener("click", () => {
-  const ids = Object.keys(state.sel).filter(id => BY_ID[id] && state.sel[id]);
-  for (const id of ids) state.done[id] = true;
-  state.sel = {}; state.got = {};
-  closePop(); render(); toast(`${ids.length} 種已標成做過`);
+
+// 全部取消：分成「材料打勾」和「要做的家具」（取消家具時材料打勾也一起清，她 2026-12-07 定的）
+$("clear").addEventListener("click", e => {
+  e.stopPropagation();
+  const hasSel = Object.keys(state.sel).length > 0, hasGot = Object.keys(state.got).length > 0;
+  if (!hasSel && !hasGot) { toast("沒有可以取消的"); return; }
+  openPop($("clear"), "要取消哪一種？", [
+    { label: "算了" },
+    { label: "材料打勾", disabled: !hasGot, run: () => {
+      const prevGot = { ...state.got }; state.got = {}; renderTotals(); save();
+      toast("已取消材料打勾", () => { state.got = { ...prevGot, ...state.got }; render(); });
+    } },
+    { label: "要做的家具", disabled: !hasSel, run: () => {
+      const prevSel = { ...state.sel }, prevGot = { ...state.got }; state.sel = {}; state.got = {}; render();
+      toast("已取消要做的家具", () => { state.sel = { ...prevSel, ...state.sel }; state.got = { ...prevGot, ...state.got }; render(); });
+    } },
+  ]);
 });
-document.addEventListener("click", e => { if (!$("pop").hidden && !e.target.closest("#pop")) closePop(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pop").hidden) { closePop(); $("markAll").focus(); } });
 $("tot").addEventListener("change", e => {
   const m = e.target.dataset.m; if (m == null) return;
   if (e.target.checked) state.got[m] = +e.target.dataset.n; else delete state.got[m];
