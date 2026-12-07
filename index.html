@@ -70,6 +70,20 @@ h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 
 .chip.sub[aria-pressed="true"] { background: var(--blue-deep); border-color: var(--blue-deep); }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
 .chip small { color: inherit; opacity: .6; font-size: 11px; }
+.switch {
+  margin-left: auto; border: 0; background: none; padding: 2px 0; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--ink-2);
+}
+.switch small { color: var(--ink-3); font-size: 11px; }
+.switch .track {
+  flex: none; width: 36px; height: 20px; border-radius: 999px; background: #cfc6cc; position: relative; transition: background .15s;
+}
+.switch .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s;
+}
+.switch[aria-checked="true"] .track { background: var(--blue-deep); }
+.switch[aria-checked="true"] .track::after { transform: translateX(16px); }
 
 /* 家具清單 */
 .group { margin-top: 18px; }
@@ -102,7 +116,15 @@ h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 
 .mats .mt { white-space: nowrap; }
 .mats b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .note { display: block; font-size: 12px; color: #a4532e; margin-top: 3px; }
-.pts { flex: none; font-size: 12px; color: var(--ink-3); padding: 11px 12px 0 0; font-variant-numeric: tabular-nums; }
+.side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 11px 10px 0 0; }
+.pts { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.mark {
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink-3);
+  border-radius: 999px; padding: 0 9px; font-size: 12px; line-height: 20px; white-space: nowrap;
+}
+.mark:hover { border-color: var(--ink-3); color: var(--ink-2); }
+.mark[aria-pressed="true"] { background: var(--ink-2); border-color: var(--ink-2); color: #fff; }
+.it.done .body, .it.done .box, .it.done .pts { opacity: .45; }
 .pts.guess::after { content: "*"; }
 .qty {
   display: none; position: absolute; right: 8px; bottom: 8px;
@@ -163,6 +185,21 @@ label.row { cursor: pointer; }
 .btn { border: 1px solid rgba(255,255,255,.2); background: none; color: #f1ecf0; border-radius: 9px; padding: 6px 14px; font-size: 13px; }
 .btn:hover { border-color: rgba(255,255,255,.5); }
 .btn.main { background: var(--sakura); border-color: var(--sakura); color: var(--ink); font-weight: 700; }
+.sheet-ft { position: relative; flex-wrap: wrap; }
+.pop {
+  position: absolute; left: 18px; right: 18px; bottom: calc(100% - 4px); z-index: 2;
+  background: var(--paper); color: var(--ink); border-radius: 12px; padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 14px;
+}
+.pop[hidden] { display: none; }
+.pop::after {
+  content: ""; position: absolute; bottom: -6px; left: var(--tail, 50%); width: 12px; height: 12px;
+  background: var(--paper); transform: translateX(-50%) rotate(45deg);
+}
+.pop p { margin: 0 0 10px; }
+.pop .acts { display: flex; gap: 8px; justify-content: flex-end; }
+.pop .btn { color: var(--ink); border-color: var(--line); }
+.pop .btn:hover { border-color: var(--ink-3); }
 .bar { display: none; }
 
 footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12px; color: var(--ink-3); line-height: 1.8; }
@@ -240,7 +277,12 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12p
       <details class="picked" id="picked"><summary>勾了哪些</summary><ul id="pickedList"></ul></details>
       <div class="sheet-ft">
         <button class="btn main" id="copy">複製清單</button>
+        <button class="btn" id="markAll">全部標成做過</button>
         <button class="btn" id="clear">全部取消</button>
+        <div class="pop" id="pop" role="dialog" aria-labelledby="popT" hidden>
+          <p id="popT"></p>
+          <div class="acts"><button class="btn" id="popNo">取消</button><button class="btn main" id="popOk">確認</button></div>
+        </div>
       </div>
     </section>
   </aside>
@@ -286,6 +328,10 @@ function load() {
 const state = load();
 // 材料打勾：記住打勾時的數量；之後勾了更多家具、數量變多，就自動變回沒勾
 state.got = state.got || {};
+// 圖鑑：做過的家具（id → true）；hideDone＝隱藏做過的開關
+state.done = state.done || {};
+state.hideDone = !!state.hideDone;
+const doneCount = () => ITEMS.filter(i => state.done[i.id]).length;
 // 自己有的零件數（空白＝沒填，不比對）
 state.have = state.have || {};
 const HAVE_ORDER = ["裝飾製作零件", "裝飾製作零件+", "高級裝飾製作零件"];  // 低階到高階（她 2026-12-07 定的）
@@ -303,6 +349,7 @@ function matches(i) {
   if (state.tab !== "all" && tabOf(i) !== state.tab) return false;
   if (state.cat !== "all" && catOf(i) !== state.cat) return false;
   if (state.rar !== "all" && i.rarity !== state.rar) return false;
+  if (state.hideDone && state.done[i.id]) return false;
   const q = $("q").value.trim();
   if (!q) return true;
   return [i.name, catOf(i), ...i.mats.map(m => m[0])].join(" ").includes(q);
@@ -322,7 +369,8 @@ function renderFilters() {
   const have = new Set(ITEMS.map(i => i.rarity));
   $("rars").innerHTML = [`<button class="chip" data-rar="all" aria-pressed="${state.rar === "all"}">所有稀有度</button>`,
     ...RARITY.filter(([r]) => have.has(r)).map(([r, c]) =>
-      `<button class="chip" data-rar="${r}" aria-pressed="${state.rar === r}"><span class="dot" style="background:var(--${c})"></span>${r}</button>`)].join("");
+      `<button class="chip" data-rar="${r}" aria-pressed="${state.rar === r}"><span class="dot" style="background:var(--${c})"></span>${r}</button>`),
+    `<button class="switch" id="hideDone" role="switch" aria-checked="${state.hideDone}"><span class="track" aria-hidden="true"></span>隱藏做過的<small>${doneCount()}</small></button>`].join("");
 }
 
 function itemHtml(i) {
@@ -331,11 +379,13 @@ function itemHtml(i) {
     i.req ? `裝飾分數 ${i.req} 解鎖` : ""].filter(Boolean)
     .map(t => `<span>${t}</span>`).join("");
   const mats = i.mats.map(([m, n]) => `<span class="mt">${esc(m)} <b>×${n ?? "?"}</b></span>`).join("、");
-  return `<div class="it ${q ? "on" : ""}" data-id="${esc(i.id)}">
+  const done = !!state.done[i.id];
+  return `<div class="it${q ? " on" : ""}${done ? " done" : ""}" data-id="${esc(i.id)}">
     <button class="pick" aria-pressed="${!!q}"><span class="box" aria-hidden="true">✓</span>
       <span class="body"><span class="nm ${RCLS[i.rarity] || "r0"}">${esc(i.name)}</span>
         <span class="req">${req}</span><span class="mats">${mats}</span>${i.note ? `<span class="note">${esc(i.note)}</span>` : ""}</span></button>
-    <span class="pts ${i.guess ? "guess" : ""}" ${i.score == null ? 'title="遊戲上沒寫分數"' : ""}>${i.score != null ? i.score : "?"} 分</span>
+    <span class="side"><span class="pts ${i.guess ? "guess" : ""}" ${i.score == null ? 'title="遊戲上沒寫分數"' : ""}>${i.score != null ? i.score : "?"} 分</span>
+      <button class="mark" data-done aria-pressed="${done}">${done ? "已做過" : "做過"}</button></span>
     <span class="qty"><button data-d="-1" aria-label="少做一個">−</button><span>${q}</span><button data-d="1" aria-label="多做一個">+</button></span>
   </div>`;
 }
@@ -354,7 +404,8 @@ function totals() {
   const mats = new Map(); let score = 0, count = 0, kinds = 0, unknown = 0, partial = 0;
   for (const [id, q] of Object.entries(state.sel)) {
     const i = BY_ID[id]; if (!i || !q) continue;
-    kinds++; count += q; score += i.score || 0; if (i.score == null) unknown++; if (i.note) partial++;
+    kinds++; count += q; if (i.note) partial++;
+    if (!state.done[id]) { score += i.score || 0; if (i.score == null) unknown++; }  // 做過的再做不加分
     for (const [m, n] of i.mats) mats.set(m, (mats.get(m) || 0) + (n || 0) * q);
   }
   const list = [...mats].sort((a, b) => (MAT_RANK.get(a[0]) ?? 999) - (MAT_RANK.get(b[0]) ?? 999) || b[1] - a[1]);
@@ -387,12 +438,27 @@ function toast(msg) {
 
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { state.tab = b.dataset.tab; state.cat = "all"; render(); } });
 $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { state.cat = b.dataset.cat; render(); } });
-$("rars").addEventListener("click", e => { const b = e.target.closest("[data-rar]"); if (b) { state.rar = b.dataset.rar; render(); } });
+$("rars").addEventListener("click", e => {
+  if (e.target.closest("#hideDone")) { state.hideDone = !state.hideDone; render(); return; }
+  const b = e.target.closest("[data-rar]"); if (b) { state.rar = b.dataset.rar; render(); }
+});
 $("q").addEventListener("input", renderList);
 $("list").addEventListener("click", e => {
   const it = e.target.closest(".it"); if (!it) return;
   const id = it.dataset.id;
   const d = e.target.closest("[data-d]");
+  if (e.target.closest("[data-done]")) {
+    // 標成做過＝從要做的拿掉；再點一次取消
+    if (state.done[id]) delete state.done[id]; else { state.done[id] = true; delete state.sel[id]; }
+    renderFilters(); renderTotals(); save();
+    if (state.hideDone && state.done[id]) {
+      const g = it.closest(".group"); it.remove();
+      const left = g.querySelectorAll(".it").length;
+      if (left) g.querySelector("h2 small").textContent = `${left} 件`; else g.remove();
+      if (!$("list").querySelector(".it")) renderList();
+    } else it.outerHTML = itemHtml(BY_ID[id]);
+    return;
+  }
   if (d) { const q = (state.sel[id] || 0) + +d.dataset.d; if (q > 0) state.sel[id] = Math.min(q, 99); else delete state.sel[id]; }
   else if (e.target.closest(".pick")) { if (state.sel[id]) delete state.sel[id]; else state.sel[id] = 1; }
   else return;
@@ -404,6 +470,28 @@ $("clear").addEventListener("click", () => {
   if (!Object.keys(state.sel).length) return;
   if (confirm("取消全部勾選？")) { state.sel = {}; state.got = {}; render(); }
 });
+// 全部標成做過：先跳小泡泡確認
+function closePop() { $("pop").hidden = true; }
+$("markAll").addEventListener("click", e => {
+  e.stopPropagation();
+  const ids = Object.keys(state.sel).filter(id => BY_ID[id] && state.sel[id]);
+  if (!ids.length) { toast("還沒勾家具"); return; }
+  if (!$("pop").hidden) { closePop(); return; }
+  $("popT").textContent = `把勾著的 ${ids.length} 種家具標成做過？`;
+  $("pop").hidden = false;
+  const b = $("markAll"), pop = $("pop");
+  pop.style.setProperty("--tail", (b.offsetLeft + b.offsetWidth / 2 - pop.offsetLeft) + "px");
+  $("popOk").focus();
+});
+$("popNo").addEventListener("click", closePop);
+$("popOk").addEventListener("click", () => {
+  const ids = Object.keys(state.sel).filter(id => BY_ID[id] && state.sel[id]);
+  for (const id of ids) state.done[id] = true;
+  state.sel = {}; state.got = {};
+  closePop(); render(); toast(`${ids.length} 種已標成做過`);
+});
+document.addEventListener("click", e => { if (!$("pop").hidden && !e.target.closest("#pop")) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pop").hidden) { closePop(); $("markAll").focus(); } });
 $("tot").addEventListener("change", e => {
   const m = e.target.dataset.m; if (m == null) return;
   if (e.target.checked) state.got[m] = +e.target.dataset.n; else delete state.got[m];
