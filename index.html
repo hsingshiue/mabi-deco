@@ -288,7 +288,7 @@ const state = load();
 state.got = state.got || {};
 // 自己有的零件數（空白＝沒填，不比對）
 state.have = state.have || {};
-const HAVE_ORDER = ["高級裝飾製作零件", "裝飾製作零件+", "裝飾製作零件"];  // 跟遊戲背包一樣的順序
+const HAVE_ORDER = ["裝飾製作零件", "裝飾製作零件+", "高級裝飾製作零件"];  // 低階到高階（她 2026-12-07 定的）
 const lackOf = (m, n) => PARTS.has(m) && state.have[m] != null && n > state.have[m] ? n - state.have[m] : 0;
 // 資料更新後不存在的家具拿掉
 for (const id of Object.keys(state.sel)) if (!BY_ID[id]) delete state.sel[id];
