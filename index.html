@@ -88,6 +88,8 @@ h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 
 
 /* 家具清單 */
 .group { margin-top: 18px; }
+.listbar { margin-top: 14px; }
+.listbar + .group { margin-top: 10px; }
 .group h2 {
   font-family: var(--serif); font-size: 18px; margin: 0 0 8px; letter-spacing: .06em;
   display: flex; align-items: baseline; gap: 10px;
@@ -395,7 +397,7 @@ function renderFilters() {
   $("rars").innerHTML = [`<button class="chip" data-rar="all" aria-pressed="${state.rar === "all"}">所有稀有度</button>`,
     ...RARITY.filter(([r]) => have.has(r)).map(([r, c]) =>
       `<button class="chip" data-rar="${r}" aria-pressed="${state.rar === r}"><span class="dot" style="background:var(--${c})"></span>${r}</button>`),
-    `<span class="switches"><button class="chip" id="selAll">全部勾選</button><button class="switch" id="onlySel" role="switch" aria-checked="${state.onlySel}"><span class="track" aria-hidden="true"></span>只看要做的<small>${Object.keys(state.sel).filter(id => BY_ID[id]).length}</small></button>` +
+    `<span class="switches"><button class="switch" id="onlySel" role="switch" aria-checked="${state.onlySel}"><span class="track" aria-hidden="true"></span>只看要做的<small>${Object.keys(state.sel).filter(id => BY_ID[id]).length}</small></button>` +
     `<button class="switch" id="hideDone" role="switch" aria-checked="${state.hideDone}"><span class="track" aria-hidden="true"></span>隱藏做過的<small>${doneCount()}</small></button></span>`].join("");
 }
 
@@ -421,7 +423,7 @@ function renderList() {
   if (!shown.length) { $("list").innerHTML = `<div class="empty">${state.onlySel ? "沒有要做的家具。" : "沒有符合的家具，換個關鍵字或分類試試。"}</div>`; return; }
   const groups = new Map();
   for (const i of shown) { const c = catOf(i); if (!groups.has(c)) groups.set(c, []); groups.get(c).push(i); }
-  let html = "";
+  let html = '<div class="listbar"><button class="chip" id="selAll">全部勾選</button></div>';
   for (const [c, list] of groups) html += `<section class="group"><h2>${esc(c)} <small>${list.length} 件</small></h2><div class="items">${list.map(itemHtml).join("")}</div></section>`;
   $("list").innerHTML = html;
 }
@@ -472,7 +474,6 @@ $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat
 $("rars").addEventListener("click", e => {
   if (e.target.closest("#hideDone")) { state.hideDone = !state.hideDone; render(); return; }
   if (e.target.closest("#onlySel")) { state.onlySel = !state.onlySel; render(); return; }
-  if (e.target.closest("#selAll")) { selectAllShown(); return; }
   const b = e.target.closest("[data-rar]"); if (b) { state.rar = b.dataset.rar; render(); }
 });
 $("q").addEventListener("input", renderList);
@@ -485,6 +486,7 @@ function selectAllShown() {
   toast(`已勾選 ${ids.length} 件`, () => { for (const id of ids) delete state.sel[id]; render(); });
 }
 $("list").addEventListener("click", e => {
+  if (e.target.closest("#selAll")) { selectAllShown(); return; }
   const it = e.target.closest(".it"); if (!it) return;
   const id = it.dataset.id;
   const d = e.target.closest("[data-d]");
