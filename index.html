@@ -70,7 +70,7 @@ h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .08em; margin: 
 .chip.sub[aria-pressed="true"] { background: var(--blue-deep); border-color: var(--blue-deep); }
 .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
 .chip small { color: inherit; opacity: .6; font-size: 11px; }
-.switches { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; }
+.switches { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 16px; }
 .switch {
   border: 0; background: none; padding: 2px 0; display: inline-flex; align-items: center; gap: 8px;
   font-size: 13px; color: var(--ink-2);
@@ -395,7 +395,7 @@ function renderFilters() {
   $("rars").innerHTML = [`<button class="chip" data-rar="all" aria-pressed="${state.rar === "all"}">所有稀有度</button>`,
     ...RARITY.filter(([r]) => have.has(r)).map(([r, c]) =>
       `<button class="chip" data-rar="${r}" aria-pressed="${state.rar === r}"><span class="dot" style="background:var(--${c})"></span>${r}</button>`),
-    `<span class="switches"><button class="switch" id="onlySel" role="switch" aria-checked="${state.onlySel}"><span class="track" aria-hidden="true"></span>只看要做的<small>${Object.keys(state.sel).filter(id => BY_ID[id]).length}</small></button>` +
+    `<span class="switches"><button class="chip" id="selAll">全部勾選</button><button class="switch" id="onlySel" role="switch" aria-checked="${state.onlySel}"><span class="track" aria-hidden="true"></span>只看要做的<small>${Object.keys(state.sel).filter(id => BY_ID[id]).length}</small></button>` +
     `<button class="switch" id="hideDone" role="switch" aria-checked="${state.hideDone}"><span class="track" aria-hidden="true"></span>隱藏做過的<small>${doneCount()}</small></button></span>`].join("");
 }
 
@@ -472,9 +472,18 @@ $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat
 $("rars").addEventListener("click", e => {
   if (e.target.closest("#hideDone")) { state.hideDone = !state.hideDone; render(); return; }
   if (e.target.closest("#onlySel")) { state.onlySel = !state.onlySel; render(); return; }
+  if (e.target.closest("#selAll")) { selectAllShown(); return; }
   const b = e.target.closest("[data-rar]"); if (b) { state.rar = b.dataset.rar; render(); }
 });
 $("q").addEventListener("input", renderList);
+// 全部勾選：左邊目前列出的（照分類、稀有度、搜尋）全部勾成要做的；做過的不勾，已經勾的數量不動
+function selectAllShown() {
+  const ids = ITEMS.filter(i => matches(i) && !state.sel[i.id] && !state.done[i.id]).map(i => i.id);
+  if (!ids.length) { toast("列出的家具都勾了"); return; }
+  for (const id of ids) state.sel[id] = 1;
+  render();
+  toast(`已勾選 ${ids.length} 件`, () => { for (const id of ids) delete state.sel[id]; render(); });
+}
 $("list").addEventListener("click", e => {
   const it = e.target.closest(".it"); if (!it) return;
   const id = it.dataset.id;
